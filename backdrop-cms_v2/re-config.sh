@@ -36,6 +36,14 @@ if [[ $(mysql -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASSWORD $DB_NAME -e "show 
     echo  'Extract static files ...'
     sudo mkdir -p $STATIC_FILES_PATH
     sudo tar xzf "$APP_ROOT/.devpanel/dumps/files.tgz" -C $STATIC_FILES_PATH
+    # An archive made from the folder itself (tar czf files.tgz files) has everything in one
+    # top-level folder of the same name, which would end up one level too deep. Move it up.
+    FILES_DIR_NAME=$(basename "$STATIC_FILES_PATH")
+    if [[ -d "$STATIC_FILES_PATH/$FILES_DIR_NAME" ]] \
+      && ! tar tzf "$APP_ROOT/.devpanel/dumps/files.tgz" | grep -qvE "^(\./)?(${FILES_DIR_NAME}(/.*)?)?$"; then
+      sudo find "$STATIC_FILES_PATH/$FILES_DIR_NAME" -mindepth 1 -maxdepth 1 -exec mv -t "$STATIC_FILES_PATH" {} +
+      sudo rmdir "$STATIC_FILES_PATH/$FILES_DIR_NAME"
+    fi
   fi
 
   #== Import mysql files

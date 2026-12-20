@@ -62,7 +62,16 @@ if [[ $(mysql -h$DB_HOST -P$DB_PORT -u$DB_USER -p$DB_PASSWORD $DB_NAME -e "show 
   if [[ -f "$APP_ROOT/.devpanel/dumps/files.tgz" ]]; then
     echo  'Extract static files ...'
     sudo mkdir -p $STATIC_FILES_PATH
-    sudo tar xzf "$APP_ROOT/.devpanel/dumps/files.tgz" -C $STATIC_FILES_PATH
+    # An archive made from the folder itself (tar czf files.tgz files) holds everything in one
+    # top-level folder of the same name. Unpack its contents, not the folder, so they don't end
+    # up one level too deep.
+    FILES_TGZ="$APP_ROOT/.devpanel/dumps/files.tgz"
+    FILES_DIR_NAME=$(basename "$STATIC_FILES_PATH")
+    STRIP=0
+    if ! tar tzf "$FILES_TGZ" | grep -qvE "^(\./)?(${FILES_DIR_NAME}(/.*)?)?$"; then
+      if tar tzf "$FILES_TGZ" | grep -q "^\./${FILES_DIR_NAME}"; then STRIP=2; else STRIP=1; fi
+    fi
+    sudo tar xzf "$FILES_TGZ" -C $STATIC_FILES_PATH --strip-components=$STRIP
   fi
 
   #== Import mysql files
